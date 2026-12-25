@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발이 뜬다: 사려는 의자에 내 발이 닿을까</title>
+<meta name="description" content="허벅지에 폰을 올려 내게 맞는 좌판 높이를 재고, 사려는 의자에서 발이 바닥에 닿는지 결제 전에 봅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { --wall:#dfe6e1; --floor:#2f5d4c; --ink:#14241e; --gap:#c9300c; --line:#a9b8b0; --tape:#f2c832; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--wall); color:var(--ink); font:400 17px/1.55 "IBM Plex Sans KR",sans-serif; word-break:keep-all; }
+main { max-width:480px; margin:0 auto; }
+h1 { font-size:16px; font-weight:600; margin:0; padding:14px 20px 0; }
+h2 { font:400 26px/1.25 "Black Han Sans",sans-serif; margin:0 0 6px; }
+p { margin:0 0 12px; }
+small { font-size:14px; }
+a { color:inherit; }
+.hero { position:relative; container-type:inline-size; }
+.verdict { padding:2px 20px 0; min-height:56px; }
+.verdict strong { position:absolute; z-index:1; right:4cqw; top:76px; width:53cqw; font:400 14.4cqw/1.02 "Black Han Sans",sans-serif; pointer-events:none; }
+.verdict strong b { display:block; font-weight:400; white-space:nowrap; }
+.verdict.bad strong { color:var(--gap); }
+
+svg { display:block; width:100%; height:auto; overflow:visible; }
+.shelf { display:flex; gap:8px; overflow-x:auto; padding:4px 20px 12px; background:var(--floor); scrollbar-width:none; }
+.shelf button { flex:0 0 auto; min-width:80px; min-height:104px; padding:6px 8px; background:#fff; color:var(--ink); font-size:14px; line-height:1.2; }
+.shelf button svg { height:56px; margin-bottom:4px; overflow:hidden; }
+.shelf button span { display:block; }
+.shelf .off { color:var(--gap); }
+.shelf [aria-pressed=true] { background:var(--tape); }
+.shelf [aria-pressed=true] .off { color:var(--ink); }
+.shelf :focus-visible { outline-color:#fff; outline-offset:-4px; }
+.dangle { animation:dangle .8s ease-in-out 6 alternate; }
+@keyframes dangle { from { transform:rotate(0); } 50% { transform:rotate(-7deg); } to { transform:rotate(6deg); } }
+
+button { font:600 17px "IBM Plex Sans KR",sans-serif; min-height:52px; padding:10px 18px; border:0; border-radius:4px; cursor:pointer; background:var(--ink); color:#fff; }
+button:disabled { opacity:.75; cursor:default; }
+:focus-visible { outline:3px solid var(--gap); outline-offset:3px; }
+.panel { background:var(--floor); color:#fff; padding:14px 20px 24px; min-height:252px; }
+.panel button { width:100%; background:#fff; color:var(--ink); font-size:20px; min-height:62px; }
+.panel .text { background:none; color:#fff; font-size:16px; min-height:44px; padding:6px; text-decoration:underline; text-underline-offset:4px; }
+.panel .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.panel .move { display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-top:16px; }
+.panel .move button:first-child { background:none; color:#fff; box-shadow:inset 0 0 0 2px #fff; }
+.steps { display:flex; gap:6px; margin-bottom:12px; }
+.steps i { width:32px; height:4px; background:#ffffff55; }
+.steps i.on { background:var(--tape); }
+.panel :focus-visible { outline-color:#fff; }
+.panel output { font:400 46px/1.1 "Black Han Sans",sans-serif; display:block; }
+#status { margin:12px 0 4px; }
+.panel p { margin-bottom:10px; }
+
+section { padding:30px 20px 0; }
+fieldset { border:0; margin:0 -20px; padding:0; min-width:0; }
+.tape { position:relative; height:46px; background:var(--tape); border-block:2px solid var(--ink); overflow:hidden; }
+.tape i { position:absolute; bottom:0; width:2px; margin-left:-1px; height:9px; background:var(--ink); }
+.tape i.five { height:17px; }
+.tape b { position:absolute; top:1px; transform:translateX(-50%); font-size:14px; }
+.dial { height:78px; color:var(--ink); margin:8px -20px 0; cursor:grab; touch-action:pan-y; user-select:none; }
+.dial:active { cursor:grabbing; }
+.dial div { position:absolute; inset:0 auto 0 50%; }
+.dial i { height:18px; }
+.dial i.five { height:32px; }
+.dial b { top:8px; font-size:17px; }
+.dial::after { content:""; position:absolute; left:50%; top:36px; bottom:0; width:6px; margin-left:-3px; background:var(--gap); }
+.dial input { position:absolute; inset:0; width:100%; margin:0; opacity:0; pointer-events:none; }
+.dial:has(:focus-visible) { outline:3px solid #fff; outline-offset:-5px; }
+.lane { position:relative; height:20px; margin-top:5px; }
+.lane u, .lane s, .lane i { position:absolute; display:block; }
+.lane u { top:4px; height:12px; background:var(--ink); }
+.lane s { top:8px; height:4px; background:var(--gap); }
+.lane i { top:-3px; bottom:-3px; width:4px; margin-left:-2px; background:var(--floor); }
+.row { display:block; padding:12px 0 13px; border-bottom:1px solid var(--line); cursor:pointer; }
+.row:has(:checked) { background:#fff; }
+.row:has(:focus-visible) { outline:3px solid var(--gap); outline-offset:-3px; }
+.row input { position:absolute; opacity:0; width:1px; height:1px; }
+.row p { display:flex; justify-content:space-between; gap:10px; margin:0; padding:0 20px; font-weight:600; }
+.row .off { color:var(--gap); }
+.quote { margin:16px 0 12px; font-size:19px; line-height:1.5; }
+.wide { width:100%; }
+.arrive { display:flex; align-items:center; gap:10px; margin:30px 0 12px; font-weight:600; }
+input[type=date] { font:inherit; min-height:48px; padding:4px 0; border:0; border-bottom:3px solid var(--ink); border-radius:0; background:none; color:var(--ink); }
+footer { padding:26px 20px 44px; }
+@media (prefers-reduced-motion:reduce) { .dangle { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>사려는 의자에 내 발이 닿을까</h1>
+  <div class="hero">
+  <div class="verdict" id="verdict" aria-live="polite"><strong></strong><span></span></div>
+
+    <svg viewBox="0 -44 390 444" role="img" aria-label="고른 의자를 가장 알맞게 맞추고 앉은 옆모습">
+      <rect y="380" width="390" height="21" fill="#2f5d4c"/>
+      <g stroke="#14241e" stroke-linecap="round" fill="none">
+        <path d="M100 367H200" stroke-width="7"/>
+        <line id="post" x1="150" x2="150" y1="364" stroke-width="10"/>
+      </g>
+      <circle cx="100" cy="373" r="7" fill="#14241e"/><circle cx="150" cy="373" r="7" fill="#14241e"/><circle cx="200" cy="373" r="7" fill="#14241e"/>
+      <g id="sit">
+        <g id="chair"></g>
+        <path d="M122 -168L126 -194" stroke="#d79f78" stroke-width="16" stroke-linecap="round"/>
+        <path d="M100 -4C90 -70 92 -128 102 -160Q110 -177 128 -175Q147 -170 146 -130C143 -90 148 -48 146 -4Z" fill="#e9efe9" stroke="#14241e" stroke-width="3"/>
+        <path d="M108 -212Q108 -236 131 -236Q152 -235 151 -216L156 -205L150 -202Q150 -186 136 -186Q110 -188 108 -212Z" fill="#e3ad86"/>
+        <path d="M112 -190Q98 -206 105 -226Q114 -245 137 -241Q153 -237 152 -224Q136 -222 131 -214Q128 -200 122 -188Z" fill="#14241e"/>
+      </g>
+      <line id="thigh" stroke="#3f6fa3" stroke-width="32" stroke-linecap="round"/>
+      <g id="leg"><g id="swing">
+        <line id="shin" x1="0" x2="0" y1="3" stroke="#3f6fa3" stroke-width="25" stroke-linecap="round"/>
+        <path id="shoe" d="M-14 -18h26q5 8 23 10q8 2 8 8h-57z" fill="#fff" stroke="#14241e" stroke-width="3"/>
+      </g></g>
+      <g id="hand"><rect x="-4" y="-7" width="50" height="7" rx="2" fill="#14241e"/></g>
+      <g id="arm" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M120 -150L128 -92L160 -60" stroke="#14241e" stroke-width="22"/>
+        <path d="M120 -150L128 -92L160 -60" stroke="#e9efe9" stroke-width="16"/>
+        <path d="M162 -58L172 -50" stroke="#e3ad86" stroke-width="13"/>
+      </g>
+      <g stroke="#14241e" stroke-width="3" fill="none">
+        <path id="dim"/>
+        <text x="34" text-anchor="middle" fill="#14241e" stroke="none" font-family="IBM Plex Sans KR, sans-serif" font-weight="600" font-size="15"><tspan id="dimname" x="34">좌판</tspan><tspan id="dimtext" x="34" dy="20"></tspan></text>
+      </g>
+      <g id="gap" stroke="#c9300c" stroke-width="4" fill="none">
+        <path id="gapline"/>
+        <text id="gaptext" x="342" text-anchor="middle" fill="#c9300c" stroke="none" font-family="Black Han Sans, sans-serif" font-size="26"></text>
+      </g>
+    </svg>
+  </div>
+  <div class="shelf" id="shelf" role="group" aria-label="의자 바꾸기"></div>
+
+  <div class="panel">
+    <div data-step="ready">
+      <button id="measure" type="button">허벅지에 폰 올려 재기</button>
+      <p id="status" role="status">의자 앞끝에 걸터앉아 발바닥을 붙이고, 폰 위쪽을 무릎으로 향하게 놓으세요.</p>
+      <button class="text" type="button" data-go="tilt">폰 없이 맞춰 보기</button>
+    </div>
+    <div data-step="tilt" hidden>
+      <div class="steps" role="img" aria-label="3단계 중 1단계"><i class="on"></i><i></i><i></i></div>
+      <label for="tiltIn">무릎이 엉덩이보다 얼마나 높은가요</label>
+      <output id="tiltOut" for="tiltIn"></output>
+      <div class="tape dial"><div></div><input id="tiltIn" type="range" min="-25" max="25" step="0.5"></div>
+      <div class="move"><button type="button" data-go="ready">이전</button><button type="button" data-go="seat">다음</button></div>
+    </div>
+    <div data-step="seat" hidden>
+      <div class="steps" role="img" aria-label="3단계 중 2단계"><i class="on"></i><i class="on"></i><i></i></div>
+      <label for="seatIn">지금 앉은 의자의 좌판 높이</label>
+      <output id="seatOut" for="seatIn"></output>
+      <div class="tape dial"><div></div><input id="seatIn" type="range" min="30" max="65" step="0.5"></div>
+      <p style="margin:10px 0 0"><small>자가 없으면 A4 종이를 세우세요. 긴 쪽이 29.7cm입니다.</small></p>
+      <div class="move"><button type="button" data-go="ready">이전</button><button type="button" data-go="stature">다음</button></div>
+    </div>
+    <div data-step="stature" hidden>
+      <div class="steps" role="img" aria-label="3단계 중 3단계"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <label for="statureIn">내 키</label>
+      <output id="statureOut" for="statureIn"></output>
+      <div class="tape dial"><div></div><input id="statureIn" type="range" min="130" max="200" step="1"></div>
+      <div class="move"><button type="button" data-go="seat">이전</button><button type="button" data-go="done">내 발 보기</button></div>
+    </div>
+    <div data-step="done" hidden>
+      <span>내게 맞는 좌판 높이</span>
+      <output id="fitOut"></output>
+      <p><small id="summary"></small></p>
+      <div class="pair">
+        <button type="button" data-go="ready">다시 재기</button>
+        <button type="button" data-go="seat">숫자 고치기</button>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2>줄자에 대 보면</h2>
+    <p id="fitline"></p>
+    <fieldset id="list" aria-label="의자 고르기"><div class="tape" aria-hidden="true"></div></fieldset>
+  </section>
+
+  <section>
+    <h2 id="nextTitle"></h2>
+    <p id="nextText"></p>
+    <p class="quote" id="ask"></p>
+    <button id="copy" class="wide" type="button">판매자에게 물을 말 복사</button>
+    <label class="arrive">의자 받는 날 <input id="arrival" type="date"></label>
+    <button id="ics" class="wide" type="button"></button>
+    <p id="icsStatus" role="status"></p>
+    <small>온라인으로 산 물건은 보통 받은 날부터 7일 안에 반품할 수 있습니다. 조립했거나 쓴 흔적이 있으면 안 될 수 있으니 판매처 조건을 먼저 보세요.</small>
+  </section>
+
+  <footer><small>
+    <span id="source"></span><br>
+    판정은 어림값이고 2cm 안쪽은 단정하지 않습니다. 쿠션이 꺼지는 정도와 신발 굽에 따라 달라집니다. 의자 그림은 특징만 줄여 그렸습니다. 잰 값은 이 기기에만 남습니다.
+  </small></footer>
+</main>
+
+<script type="module">
+import { chairs } from './chairs.js';
+import { shapes } from './shapes.js';
+import { fitHeight, judge, readTilt, reminderIcs } from './fit.js';
+
+const $ = (id) => document.getElementById(id);
+const cm = (n) => `${Number(n.toFixed(1))}cm`;
+const set = (id, o) => { for (const k in o) $(id).setAttribute(k, o[k]); };
+const KEY = 'baltteunda';
+const state = { seat: 45, stature: 158, tilt: -8, chair: 0, measured: false };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  for (const k of ['seat', 'stature', 'tilt']) if (Number.isFinite(saved?.[k])) state[k] = saved[k];
+  if (chairs[saved?.chair]) state.chair = saved.chair;
+  state.measured = saved?.measured === true;
+} catch { /* 저장소가 막힌 브라우저에서는 저장 없이 쓴다 */ }
+let step = state.measured ? 'done' : 'ready';
+
+// 줄자: 34~60cm
+const LO = 34, HI = 60;
+const PX = 14; // 다이얼에서 1cm(1도)의 폭
+const at = (v) => ((Math.min(Math.max(v, LO), HI) - LO) / (HI - LO)) * 100;
+function ticks(el, from, to, left) {
+  for (let v = from; v <= to; v++) {
+    const five = v % 5 === 0;
+    el.insertAdjacentHTML('beforeend', `<i class="${five ? 'five' : ''}" style="left:${left(v)}"></i>${five ? `<b style="left:${left(v)}">${Math.abs(v)}</b>` : ''}`);
+  }
+}
+ticks($('list').firstElementChild, LO + 1, HI - 1, (v) => `${at(v)}%`);
+chairs.forEach((c, i) => {
+  $('list').insertAdjacentHTML('beforeend', `<label class="row"><input type="radio" name="chair" value="${i}">
+    <p><span>${c.name}</span><span class="say"></span></p>
+    <div class="lane"><u style="left:${at(c.min)}%;width:${at(c.max) - at(c.min)}%"></u><s></s><i></i></div></label>`);
+  $('shelf').insertAdjacentHTML('beforeend', `<button type="button" title="${c.name}"><svg viewBox="40 -224 180 326" aria-hidden="true">${shapes[c.shape]}<path d="M150 14V92M98 92H202" fill="none" stroke="#14241e" stroke-width="11" stroke-linecap="round"/></svg><span>${c.name.split(' ').slice(1).join(' ')}</span><span></span></button>`);
+});
+
+const FLOOR = 380, S = 2.9, HIP = 122, KNEE = 246;
+function draw({ seat, fit }) {
+  const gap = seat - fit, seatY = FLOOR - seat * S;
+  const kneeY = gap < 0 ? FLOOR - fit * S : seatY, sole = kneeY + fit * S;
+  set('sit', { transform: `translate(0 ${seatY})` });
+  set('arm', { transform: `translate(0 ${seatY + (kneeY - seatY) * 0.4})` });
+  set('post', { y2: seatY + 12 });
+  set('thigh', { x1: HIP, y1: seatY - 16, x2: KNEE, y2: kneeY - 16 });
+  set('leg', { transform: `translate(${KNEE} ${kneeY - 16})` });
+  set('shin', { y2: fit * S - 12 });
+  set('shoe', { transform: `translate(0 ${fit * S + 16})` });
+  const slope = (kneeY - seatY) / (KNEE - HIP);
+  set('hand', { transform: `translate(168 ${seatY - 32 + (168 - HIP) * slope}) rotate(${(Math.atan(slope) * 180) / Math.PI})` });
+  set('dim', { d: `M20 ${seatY}h28M34 ${seatY}V${seatY + 34}M34 ${seatY + 84}V${FLOOR}M20 ${FLOOR}h28` });
+  set('dimname', { y: seatY + 54 });
+  $('dimtext').textContent = cm(seat);
+  $('gap').style.display = gap >= 0.5 ? '' : 'none';
+  set('gapline', { d: `M316 ${sole}h52M316 ${FLOOR}h52M342 ${sole}V${FLOOR}` });
+  set('gaptext', { y: sole - 9 });
+  $('gaptext').textContent = cm(Math.max(gap, 0));
+}
+
+// 의자를 바꾸면 몸이 함께 오르내린다
+let shown = null, frame = 0;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function glide(to) {
+  cancelAnimationFrame(frame);
+  if (!shown || still.matches || document.hidden) { draw(shown = to); return; }
+  const from = shown, t0 = performance.now();
+  const tick = (now) => {
+    const t = Math.min(Math.max((now - t0) / 320, 0), 1), e = 1 - (1 - t) ** 3;
+    draw(shown = { seat: from.seat + (to.seat - from.seat) * e, fit: from.fit + (to.fit - from.fit) * e });
+    if (t < 1) frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+let swinging = '';
+function dangle(on) {
+  const key = on ? `${state.chair}` : '';
+  if (key === swinging) return;
+  swinging = key;
+  $('swing').classList.remove('dangle');
+  if (on) { $('swing').getBoundingClientRect(); $('swing').classList.add('dangle'); }
+}
+
+const short = ({ state: s, gap }) => ({ ok: '닿음', near: '아슬아슬', float: `${cm(gap)} 뜸`, low: `${cm(-gap)} 솟음` })[s];
+const isBad = (r) => r.state === 'float' || r.state === 'low';
+
+function render() {
+  const fit = fitHeight(state), c = chairs[state.chair], r = judge(fit, c), n = cm(Math.abs(r.gap));
+  document.querySelectorAll('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== step; });
+  $('shelf').hidden = step !== 'done';
+  for (const k of ['seat', 'stature', 'tilt']) {
+    $(`${k}In`).value = state[k];
+    $(`${k}In`).previousElementSibling.style.transform = `translateX(${-state[k] * PX}px)`;
+  }
+  const deg = `${Number(Math.abs(state.tilt).toFixed(1))}도`;
+  const tiltText = Math.abs(state.tilt) < 0.5 ? '수평' : `${deg} ${state.tilt > 0 ? '높음' : '낮음'}`;
+  $('seatOut').textContent = cm(state.seat);
+  $('statureOut').textContent = cm(state.stature);
+  $('tiltOut').textContent = tiltText;
+  $('fitOut').textContent = cm(fit);
+  $('summary').textContent = `지금 의자 ${cm(state.seat)}, 키 ${cm(state.stature)}, 무릎 ${tiltText}`;
+
+  const [head, sub] = {
+    ok: [['발이', '닿는다'], `${c.name} 좌판을 ${cm(r.seat)}에 맞추면 됩니다.`],
+    near: [['아슬', '아슬하다'], `${c.name}에서 ${n} 차이입니다. 신발을 신고 다시 재 보세요.`],
+    float: [['발이', n, '뜬다'], `${c.name} 좌판은 ${cm(c.min)}보다 내려가지 않습니다.`],
+    low: [['무릎이', n, '솟는다'], `${c.name} 좌판은 ${cm(c.max)}보다 올라가지 않습니다.`],
+  }[r.state];
+  $('verdict').className = `verdict ${isBad(r) ? 'bad' : ''}`;
+  $('verdict').firstElementChild.innerHTML = head.map((w) => `<b>${w}</b>`).join(' ');
+  $('verdict').lastElementChild.textContent = (state.measured ? '' : step === 'ready' ? '예시 체형: ' : '맞추는 중: ') + sub;
+  $('fitline').textContent = `초록 눈금이 ${state.measured ? '내' : '예시 체형의'} 높이 ${cm(fit)}입니다. 검은 띠가 눈금에 닿는 의자를 고르세요.`;
+
+  $('list').querySelectorAll('.row').forEach((row, i) => {
+    const one = judge(fit, chairs[i]), [a, b] = [at(fit), at(one.seat)];
+    row.querySelector('input').checked = i === state.chair;
+    row.querySelector('.say').textContent = short(one);
+    row.querySelector('.say').classList.toggle('off', isBad(one));
+    const tile = $('shelf').children[i];
+    tile.setAttribute('aria-pressed', i === state.chair);
+    tile.lastElementChild.classList.toggle('off', isBad(one));
+    tile.lastElementChild.textContent = short(one);
+    row.querySelector('i').style.left = `clamp(2px, ${a}%, calc(100% - 2px))`;
+    Object.assign(row.querySelector('s').style, { left: `${Math.min(a, b)}%`, width: `${Math.abs(a - b)}%` });
+  });
+
+  [$('nextTitle').textContent, $('nextText').textContent] = {
+    ok: ['그래도 한 가지는 물어보세요', '같은 이름이라도 바퀴나 실린더가 다르면 높이가 달라집니다.'],
+    near: ['결제 전에 정확한 높이를 물으세요', '1~2cm에 갈리는 의자입니다.'],
+    float: [`이 의자면 ${n} 발받침이 필요합니다`, `발받침이 싫다면 최저 높이가 ${cm(fit)} 이하인 의자를 찾으세요.`],
+    low: ['더 높이 올라가는 의자를 찾으세요', `최고 높이가 ${cm(fit)} 이상이어야 합니다.`],
+  }[r.state];
+  $('ask').textContent = `“${c.name} 좌판을 ${r.state === 'low' ? '가장 높였을' : '가장 낮췄을'} 때 바닥에서 몇 cm인가요? 바퀴를 끼운 높이로 알려 주세요. 저는 ${cm(fit)}가 필요합니다.”`;
+  $('source').innerHTML = `${c.name} 규격: <a href="${c.url}">${c.by}</a> (2026.12.25 확인)`;
+  $('chair').innerHTML = shapes[c.shape];
+  glide({ seat: r.seat, fit });
+  dangle(r.state === 'float');
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 위와 같음 */ }
+}
+
+function go(to) {
+  step = to;
+  if (to === 'done') state.measured = true;
+  render();
+  document.querySelector('.panel').scrollIntoView({ block: 'nearest' });
+  document.querySelector(`[data-step="${to}"]`).querySelector('input, button').focus({ preventScroll: true });
+}
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+for (const k of ['seat', 'stature', 'tilt']) {
+  $(`${k}In`).addEventListener('input', (e) => { state[k] = Number(e.target.value); render(); });
+  const input = $(`${k}In`), dial = input.parentElement;
+  ticks(dial.firstElementChild, Number(input.min), Number(input.max), (v) => `${v * PX}px`);
+  let x0 = null, v0;
+  const to = (v) => { input.value = v; input.dispatchEvent(new Event('input')); };
+  dial.addEventListener('pointerdown', (e) => { x0 = e.clientX; v0 = state[k]; dial.setPointerCapture(e.pointerId); });
+  dial.addEventListener('pointermove', (e) => { if (x0 !== null) to(v0 - (e.clientX - x0) / PX); });
+  for (const end of ['pointerup', 'pointercancel']) dial.addEventListener(end, () => { x0 = null; input.focus({ preventScroll: true }); });
+}
+const pick = (i) => { state.chair = i; render(); };
+$('list').addEventListener('change', (e) => pick(Number(e.target.value)));
+[...$('shelf').children].forEach((b, i) => b.addEventListener('click', () => pick(i)));
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const say = (t) => { $('status').textContent = t; };
+$('measure').addEventListener('click', async () => {
+  $('measure').disabled = true;
+  const samples = [];
+  let live = false;
+  const onTilt = (e) => { if (live && e.beta != null) samples.push({ beta: e.beta, gamma: e.gamma }); };
+  try {
+    if (typeof DeviceOrientationEvent === 'undefined') { say('이 기기에는 기울기 센서가 없습니다. ‘폰 없이 맞춰 보기’를 누르세요.'); return; }
+    if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') {
+      say('센서 사용이 꺼져 있습니다. 브라우저 설정에서 동작 및 방향 접근을 켜고 다시 누르세요.'); return;
+    }
+    addEventListener('deviceorientation', onTilt);
+    for (const n of [3, 2, 1]) { say(`허벅지에 올리고 손을 떼세요. ${n}`); await wait(1000); }
+    live = true;
+    say('재는 중입니다. 그대로 계세요.');
+    await wait(2500);
+    const r = readTilt(samples);
+    navigator.vibrate?.(200);
+    if (r.error) {
+      say({
+        few: '기울기 값이 오지 않았습니다. 폰에서 https 주소로 열었는지 보고, 안 되면 ‘폰 없이 맞춰 보기’를 누르세요.',
+        shaky: '다리가 흔들렸습니다. 발바닥을 붙이고 다시 재세요.',
+        pose: '폰이 옆으로 누웠거나 섰습니다. 화면을 위로, 폰 위쪽을 무릎으로 향하게 놓으세요.',
+      }[r.error]);
+      return;
+    }
+    state.tilt = r.tilt;
+    say('다시 재려면 같은 자세로 앉아 누르세요.');
+    if (step === 'ready') go('seat'); else render();
+  } catch {
+    say('센서를 열지 못했습니다. ‘폰 없이 맞춰 보기’를 누르세요.');
+  } finally {
+    removeEventListener('deviceorientation', onTilt);
+    $('measure').disabled = false;
+  }
+});
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('ask').textContent.slice(1, -1)); $('copy').textContent = '복사했습니다'; }
+  catch { $('copy').textContent = '복사가 막혔습니다. 위 글을 길게 누르세요'; }
+  setTimeout(() => { $('copy').textContent = '판매자에게 물을 말 복사'; }, 2500);
+});
+
+const icsLabel = () => {
+  const [y, m, d] = $('arrival').value.split('-').map(Number);
+  const day = d && new Date(y, m - 1, d + 5);
+  $('ics').textContent = day ? `${day.getMonth() + 1}월 ${day.getDate()}일에 다시 재라고 달력에 넣기` : '받는 날을 고르면 다시 잴 날을 넣어 드립니다';
+  $('ics').disabled = !day;
+};
+const soon = new Date(); soon.setDate(soon.getDate() + 2);
+$('arrival').value = [soon.getFullYear(), soon.getMonth() + 1, soon.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+$('arrival').addEventListener('input', icsLabel);
+icsLabel();
+$('ics').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([reminderIcs($('arrival').value, chairs[state.chair].name)], { type: 'text/calendar' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'chair.ics' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('icsStatus').textContent = '달력 파일을 만들었습니다. 열어서 추가하세요.';
+});
+
+render();
+</script>
+</body>
+</html>
