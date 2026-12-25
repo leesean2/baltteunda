@@ -334,7 +334,7 @@ function render() {
   $('chair').innerHTML = shapes[c.shape];
   glide({ seat: r.seat, fit });
   dangle(r.state === 'float');
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 위와 같음 */ }
+  if (state.measured) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 위와 같음 */ }
 }
 
 function go(to) {
