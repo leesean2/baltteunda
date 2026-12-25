@@ -147,7 +147,8 @@ footer { padding:26px 20px 44px; }
       <label for="seatIn">바닥에서 지금 앉은 좌판까지 높이</label>
       <output id="seatOut" for="seatIn"></output>
       <div class="tape dial"><div></div><input id="seatIn" type="range" min="30" max="65" step="0.5"></div>
-      <p style="margin:10px 0 0"><small>폰은 기울기만 잽니다. 높이는 직접 재서 넣으세요. 자가 없으면 A4 종이를 세우세요. 긴 쪽이 29.7cm입니다.</small></p>
+      <p style="margin:10px 0"><small id="liftStatus" role="status">자로 재서 줄자를 밀거나, 폰을 바닥에 놓고 아래 버튼을 누르세요.</small></p>
+      <button id="lift" type="button">바닥에서 들어 올려 재기</button>
       <div class="move"><button type="button" data-go="ready">이전</button><button type="button" data-go="stature">다음</button></div>
       <button class="text" type="button" data-go="height">바닥에 앉아 있나요? 키로만 어림하기</button>
     </div>
@@ -204,7 +205,7 @@ footer { padding:26px 20px 44px; }
 <script type="module">
 import { chairs } from './chairs.js';
 import { shapes } from './shapes.js';
-import { MARGIN, fitHeight, heightOnly, judge, plausible, readTilt, reminderIcs } from './fit.js';
+import { MARGIN, fitHeight, heightOnly, judge, liftHeight, plausible, readTilt, reminderIcs, upward } from './fit.js';
 
 const $ = (id) => document.getElementById(id);
 const cm = (n) => `${Number(n.toFixed(1))}cm`;
@@ -425,6 +426,48 @@ $('measure').addEventListener('click', async () => {
   } finally {
     removeEventListener('deviceorientation', onTilt);
     $('measure').disabled = false;
+  }
+});
+
+// 가만히 든 폰의 높이는 알 수 없다. 바닥에서 좌판까지 들어 올린 움직임으로 구한다
+$('lift').addEventListener('click', async () => {
+  const tell = (text) => { $('liftStatus').textContent = text; };
+  const samples = [];
+  const onMotion = (e) => { const up = upward(e); if (up !== null) samples.push({ t: e.timeStamp / 1000, up }); };
+  $('lift').disabled = true;
+  try {
+    if (typeof DeviceMotionEvent === 'undefined') { tell('이 기기에는 움직임 센서가 없습니다. 자로 재서 줄자를 밀어 주세요.'); return; }
+    if (DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== 'granted') {
+      tell('센서 사용이 거부됐습니다. 자로 재서 줄자를 밀어 주세요.'); return;
+    }
+    tell('폰을 바닥에 둔 채 손을 떼고 기다리세요.');
+    await wait(1500);
+    addEventListener('devicemotion', onMotion);
+    await wait(800);
+    if (samples.length < 20) { tell('움직임 값이 오지 않았습니다. 자로 재서 줄자를 밀어 주세요.'); return; }
+    tell('지금! 좌판 높이까지 1초쯤에 한 번에 들어 올리고, 그대로 멈추세요.');
+    let r = { error: 'wait' };
+    for (let i = 0; i < 100 && r.error === 'wait' && step === 'seat'; i++) { await wait(100); r = liftHeight(samples); }
+    if (step !== 'seat') return;
+    navigator.vibrate?.(200);
+    if (r.error) {
+      tell({
+        wait: '들어 올린 움직임을 찾지 못했습니다. 폰을 바닥에 놓고 다시 누르세요.',
+        rough: '움직임이 고르지 않았습니다. 한 번에 올리고 멈춘 채 1초 기다리세요.',
+        range: `${cm(r.height ?? 0)}로 나왔습니다. 의자 높이로 보기 어려우니 바닥에서 다시 재세요.`,
+      }[r.error]);
+      return;
+    }
+    state.seat = Math.round(r.height * 2) / 2;
+    state.known.seat = true;
+    state.sure = false;
+    tell(`${cm(state.seat)}로 쟀습니다. 어림값이니 한 번 더 재서 비슷한지 보세요. 다르면 줄자를 밀어 고치세요.`);
+    render();
+  } catch {
+    tell('센서를 열지 못했습니다. 자로 재서 줄자를 밀어 주세요.');
+  } finally {
+    removeEventListener('devicemotion', onMotion);
+    $('lift').disabled = false;
   }
 });
 

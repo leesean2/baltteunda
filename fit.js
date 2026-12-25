@@ -36,6 +36,44 @@ export function readTilt(samples) {
   return { tilt };
 }
 
+// 중력 방향으로 잰 위쪽 가속도(m/s²). 중력과 가속도의 부호가 함께 뒤집히는 iOS에서도 위가 +다
+export function upward({ acceleration: a, accelerationIncludingGravity: g }) {
+  if (a?.x == null || g?.x == null) return null;
+  const d = [g.x - a.x, g.y - a.y, g.z - a.z];
+  return (a.x * d[0] + a.y * d[1] + a.z * d[2]) / Math.hypot(...d);
+}
+
+// 바닥에 멈춤 → 들어 올림 → 멈춤. 가속도를 두 번 더해 올라간 높이(cm)를 구한다. samples: [{ t: 초, up }]
+// shortcut: 멈춘 두 순간의 속도를 0으로 맞춰 오차를 줄인 어림값, 실제 자와 비교해 오차를 구하면 문턱값 조정
+export function liftHeight(samples) {
+  const n = samples.length;
+  if (n < 20) return { error: 'wait' };
+  const mean = (list) => list.reduce((sum, s) => sum + s.up, 0) / list.length;
+  const t0 = samples[0].t, end = samples[n - 1].t;
+  const rest = mean(samples.filter((s) => s.t <= t0 + 0.5));
+  const moving = samples.filter((s, i) => Math.abs(mean(samples.slice(Math.max(i - 2, 0), i + 3)) - rest) > 0.35);
+  if (!moving.length || end - moving.at(-1).t < 0.8) return { error: 'wait' };
+  const from = moving[0].t - 0.15, to = moving.at(-1).t + 0.15;
+  const rest2 = mean(samples.filter((s) => s.t >= end - 0.5));
+  const path = samples.filter((s) => s.t >= from && s.t <= to);
+  let v = 0, h = 0;
+  const speed = path.map((s, i) => {
+    const up = (p) => p.up - rest - (rest2 - rest) * ((p.t - from) / (to - from));
+    if (i) v += ((up(s) + up(path[i - 1])) / 2) * (s.t - path[i - 1].t);
+    return v;
+  });
+  const T = path.at(-1).t - path[0].t;
+  path.forEach((s, i) => {
+    if (!i) return;
+    const fixed = (j) => speed[j] - v * ((path[j].t - path[0].t) / T);
+    h += ((fixed(i) + fixed(i - 1)) / 2) * (s.t - path[i - 1].t) * 100;
+  });
+  if (Math.abs(h) < 10 && Math.abs(v) < 0.2) return { error: 'wait' }; // 건드린 정도
+  if (Math.abs(v) >= 0.2) return { error: 'rough' };
+  if (h < 30 || h > 65) return { error: 'range', height: h };
+  return { height: h };
+}
+
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 
