@@ -365,8 +365,8 @@ const say = (t) => { $('status').textContent = t; };
 $('measure').addEventListener('click', async () => {
   $('measure').disabled = true;
   const samples = [];
-  let live = false;
-  const onTilt = (e) => { if (live && e.beta != null) samples.push({ beta: e.beta, gamma: e.gamma }); };
+  let last = null;
+  const onTilt = (e) => { if (e.beta != null) last = { beta: e.beta, gamma: e.gamma }; };
   try {
     if (typeof DeviceOrientationEvent === 'undefined') { say('이 기기에는 기울기 센서가 없습니다. ‘폰 없이 맞춰 보기’를 누르세요.'); return; }
     if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') {
@@ -374,9 +374,9 @@ $('measure').addEventListener('click', async () => {
     }
     addEventListener('deviceorientation', onTilt);
     for (const n of [3, 2, 1]) { say(`허벅지에 올리고 손을 떼세요. ${n}`); await wait(1000); }
-    live = true;
     say('재는 중입니다. 그대로 계세요.');
-    await wait(2500);
+    // Android Chrome은 기울기가 바뀔 때만 이벤트를 보낸다. 가만히 있으면 마지막 값이 현재 값이다
+    for (let i = 0; i < 25; i++) { await wait(100); if (last) samples.push(last); }
     const r = readTilt(samples);
     navigator.vibrate?.(200);
     if (r.error) {
