@@ -8,11 +8,19 @@ export function fitHeight({ seat, tilt, stature }) {
   return seat + stature * THIGH_RATIO * Math.sin((tilt * Math.PI) / 180);
 }
 
-export function judge(fit, { min, max }) {
+// 앉은 오금 높이 / 키. 한국 성인 평균 남 41.0/170.7, 여 38.4/158.8 (doi:10.1016/j.apergo.2004.01.004의 표, 맨발)
+const POPLITEAL_RATIO = 0.241;
+export const heightOnly = (stature) => stature * POPLITEAL_RATIO;
+
+// 바닥에 앉아 쟀거나 의자 높이를 잘못 넣으면 키에 비해 터무니없는 값이 나온다
+// shortcut: 6cm는 신발 굽과 체형 차이를 넉넉히 본 어림값, 실제 측정이 모이면 교체
+export const plausible = (fit, stature) => Math.abs(fit - heightOnly(stature)) <= 6;
+
+export function judge(fit, { min, max }, margin = MARGIN) {
   const seat = Math.min(Math.max(fit, min), max);
   const gap = seat - fit; // 양수면 발이 뜨고, 음수면 무릎이 솟는다
   const off = Math.abs(gap);
-  const state = off < 0.5 ? 'ok' : off <= MARGIN ? 'near' : gap > 0 ? 'float' : 'low';
+  const state = off < 0.5 ? 'ok' : off <= margin ? 'near' : gap > 0 ? 'float' : 'low';
   return { seat, gap, state };
 }
 

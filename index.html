@@ -139,15 +139,8 @@ footer { padding:26px 20px 44px; }
   <div class="panel">
     <div data-step="ready">
       <button id="measure" type="button">허벅지에 폰 올려 재기</button>
-      <p id="status" role="status">의자 앞끝에 걸터앉아 발바닥을 붙이고, 폰 위쪽을 무릎으로 향하게 놓으세요.</p>
-      <button class="text" type="button" data-go="tilt">폰 없이 맞춰 보기</button>
-    </div>
-    <div data-step="tilt" hidden>
-      <div class="steps" role="img" aria-label="3단계 중 1단계"><i class="on"></i><i></i><i></i></div>
-      <label for="tiltIn">무릎이 엉덩이보다 얼마나 높은가요</label>
-      <output id="tiltOut" for="tiltIn"></output>
-      <div class="tape dial"><div></div><input id="tiltIn" type="range" min="-25" max="25" step="0.5"></div>
-      <div class="move"><button type="button" data-go="ready">이전</button><button type="button" data-go="seat">다음</button></div>
+      <p id="status" role="status">의자 앞끝에 걸터앉아 발바닥을 붙이고, 폰 위쪽을 무릎으로 향하게 놓으세요. 바닥에 앉아서는 잴 수 없습니다.</p>
+      <button class="text" type="button" data-go="height">의자가 없나요? 키로만 어림하기</button>
     </div>
     <div data-step="seat" hidden>
       <div class="steps" role="img" aria-label="3단계 중 2단계"><i class="on"></i><i class="on"></i><i></i></div>
@@ -162,7 +155,16 @@ footer { padding:26px 20px 44px; }
       <label for="statureIn">내 키</label>
       <output id="statureOut" for="statureIn"></output>
       <div class="tape dial"><div></div><input id="statureIn" type="range" min="130" max="200" step="1"></div>
-      <div class="move"><button type="button" data-go="seat">이전</button><button type="button" data-go="done">내 발 보기</button></div>
+      <div class="move"><button type="button" data-go="back">이전</button><button type="button" data-go="done">내 발 보기</button></div>
+    </div>
+    <div data-step="check" hidden>
+      <p id="checkText"></p>
+      <button type="button" data-go="height">키로만 어림하기</button>
+      <div class="pair" style="margin-top:10px">
+        <button type="button" data-go="ready">다시 재기</button>
+        <button type="button" data-go="seat">숫자 고치기</button>
+      </div>
+      <button class="text" type="button" data-go="sure">의자에서 맞게 쟀습니다. 그대로 보기</button>
     </div>
     <div data-step="done" hidden>
       <span>내게 맞는 좌판 높이</span>
@@ -170,7 +172,7 @@ footer { padding:26px 20px 44px; }
       <p><small id="summary"></small></p>
       <div class="pair">
         <button type="button" data-go="ready">다시 재기</button>
-        <button type="button" data-go="seat">숫자 고치기</button>
+        <button type="button" data-go="edit">숫자 고치기</button>
       </div>
     </div>
   </div>
@@ -201,20 +203,22 @@ footer { padding:26px 20px 44px; }
 <script type="module">
 import { chairs } from './chairs.js';
 import { shapes } from './shapes.js';
-import { fitHeight, judge, readTilt, reminderIcs } from './fit.js';
+import { MARGIN, fitHeight, heightOnly, judge, plausible, readTilt, reminderIcs } from './fit.js';
 
 const $ = (id) => document.getElementById(id);
 const cm = (n) => `${Number(n.toFixed(1))}cm`;
 const set = (id, o) => { for (const k in o) $(id).setAttribute(k, o[k]); };
 const KEY = 'baltteunda';
-const state = { seat: 45, stature: 158, tilt: -8, chair: 0, measured: false };
+const state = { seat: 45, stature: 158, tilt: -8, chair: 0, measured: false, byHeight: false, sure: false };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   for (const k of ['seat', 'stature', 'tilt']) if (Number.isFinite(saved?.[k])) state[k] = saved[k];
   if (chairs[saved?.chair]) state.chair = saved.chair;
-  state.measured = saved?.measured === true;
+  for (const k of ['measured', 'byHeight', 'sure']) state[k] = saved?.[k] === true;
 } catch { /* 저장소가 막힌 브라우저에서는 저장 없이 쓴다 */ }
-let step = state.measured ? 'done' : 'ready';
+const fitNow = () => (state.byHeight ? heightOnly(state.stature) : fitHeight(state));
+const doubt = () => !state.byHeight && !state.sure && !plausible(fitNow(), state.stature);
+let step = !state.measured ? 'ready' : doubt() ? 'check' : 'done';
 
 // 줄자: 34~60cm
 const LO = 34, HI = 60;
@@ -284,10 +288,13 @@ const short = ({ state: s, gap }) => ({ ok: '닿음', near: '아슬아슬', floa
 const isBad = (r) => r.state === 'float' || r.state === 'low';
 
 function render() {
-  const fit = fitHeight(state), c = chairs[state.chair], r = judge(fit, c), n = cm(Math.abs(r.gap));
+  const fit = fitNow(), margin = state.byHeight ? 3 : MARGIN, c = chairs[state.chair], r = judge(fit, c, margin), n = cm(Math.abs(r.gap));
+  const hold = doubt() && step !== 'seat' && step !== 'stature';
   document.querySelectorAll('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== step; });
   $('shelf').hidden = step !== 'done';
-  for (const k of ['seat', 'stature', 'tilt']) {
+  document.querySelectorAll('section').forEach((el) => { el.hidden = hold; });
+  document.querySelector('[data-step=stature] .steps').hidden = state.byHeight;
+  for (const k of ['seat', 'stature']) {
     $(`${k}In`).value = state[k];
     $(`${k}In`).previousElementSibling.style.transform = `translateX(${-state[k] * PX}px)`;
   }
@@ -295,23 +302,23 @@ function render() {
   const tiltText = Math.abs(state.tilt) < 0.5 ? '수평' : `${deg} ${state.tilt > 0 ? '높음' : '낮음'}`;
   $('seatOut').textContent = cm(state.seat);
   $('statureOut').textContent = cm(state.stature);
-  $('tiltOut').textContent = tiltText;
   $('fitOut').textContent = cm(fit);
-  $('summary').textContent = `지금 의자 ${cm(state.seat)}, 키 ${cm(state.stature)}, 무릎 ${tiltText}`;
+  $('checkText').textContent = `키 ${cm(state.stature)}이면 보통 ${cm(heightOnly(state.stature))} 안팎인데 ${cm(fit)}가 나왔습니다. 바닥에 앉아서 쟀거나 의자 높이(${cm(state.seat)})가 실제와 다를 수 있습니다.`;
+  $('summary').textContent = state.byHeight ? `키 ${cm(state.stature)}로만 어림, 맨발 기준. 의자에 앉아 재면 더 정확합니다.` : `지금 의자 ${cm(state.seat)}, 키 ${cm(state.stature)}, 무릎 ${tiltText}`;
 
-  const [head, sub] = {
+  const [head, sub] = hold ? [['다시', '볼까요'], '키에 비해 결과가 맞지 않아 판정을 멈췄습니다.'] : {
     ok: [['발이', '닿는다'], `${c.name} 좌판을 ${cm(r.seat)}에 맞추면 됩니다.`],
-    near: [['아슬', '아슬하다'], `${c.name}에서 ${n} 차이입니다. 신발을 신고 다시 재 보세요.`],
+    near: [['아슬', '아슬하다'], `${c.name}에서 ${n} 차이입니다. ${state.byHeight ? '의자에 앉아 재 보세요.' : '신발을 신고 다시 재 보세요.'}`],
     float: [['발이', n, '뜬다'], `${c.name} 좌판은 ${cm(c.min)}보다 내려가지 않습니다.`],
     low: [['무릎이', n, '솟는다'], `${c.name} 좌판은 ${cm(c.max)}보다 올라가지 않습니다.`],
   }[r.state];
-  $('verdict').className = `verdict ${isBad(r) ? 'bad' : ''}`;
+  $('verdict').className = `verdict ${isBad(r) || hold ? 'bad' : ''}`;
   $('verdict').firstElementChild.innerHTML = head.map((w) => `<b>${w}</b>`).join(' ');
-  $('verdict').lastElementChild.textContent = (state.measured ? '' : step === 'ready' ? '예시 체형: ' : '맞추는 중: ') + sub;
+  $('verdict').lastElementChild.textContent = (hold ? '' : state.byHeight ? '키로 어림: ' : state.measured ? '' : step === 'ready' ? '예시 체형: ' : '맞추는 중: ') + sub;
   $('fitline').textContent = `초록 눈금이 ${state.measured || step !== 'ready' ? '내' : '예시 체형의'} 높이 ${cm(fit)}입니다. 검은 띠가 눈금에 닿는 의자를 고르세요.`;
 
   $('list').querySelectorAll('.row').forEach((row, i) => {
-    const one = judge(fit, chairs[i]), [a, b] = [at(fit), at(one.seat)];
+    const one = judge(fit, chairs[i], margin), [a, b] = [at(fit), at(one.seat)];
     row.querySelector('input').checked = i === state.chair;
     row.querySelector('.say').textContent = short(one);
     row.querySelector('.say').classList.toggle('off', isBad(one));
@@ -325,7 +332,7 @@ function render() {
 
   [$('nextTitle').textContent, $('nextText').textContent] = {
     ok: ['그래도 한 가지는 물어보세요', '같은 이름이라도 바퀴나 실린더가 다르면 높이가 달라집니다.'],
-    near: ['결제 전에 정확한 높이를 물으세요', '1~2cm에 갈리는 의자입니다.'],
+    near: ['결제 전에 정확한 높이를 물으세요', `${margin}cm 안쪽에서 갈리는 의자입니다.`],
     float: [`이 의자면 ${n} 발받침이 필요합니다`, `발받침이 싫다면 최저 높이가 ${cm(fit)} 이하인 의자를 찾으세요.`],
     low: ['더 높이 올라가는 의자를 찾으세요', `최고 높이가 ${cm(fit)} 이상이어야 합니다.`],
   }[r.state];
@@ -338,16 +345,21 @@ function render() {
 }
 
 function go(to) {
+  if (to === 'height') { state.byHeight = true; to = 'stature'; }
+  if (to === 'edit') to = state.byHeight ? 'stature' : 'seat';
+  if (to === 'back') to = state.byHeight ? 'ready' : 'seat';
+  if (to === 'sure') { state.sure = true; to = 'done'; }
+  if (to === 'ready' || to === 'seat') state.byHeight = false;
+  if (to === 'done') { state.measured = true; if (doubt()) to = 'check'; }
   step = to;
-  if (to === 'done') state.measured = true;
   render();
-  if (to === 'done') { scrollTo(0, 0); showTile(); }
+  if (to === 'done' || to === 'check') { scrollTo(0, 0); showTile(); }
   else document.querySelector('.panel').scrollIntoView({ block: 'nearest' });
   document.querySelector(`[data-step="${to}"]`).querySelector('input, button').focus({ preventScroll: true });
 }
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
-for (const k of ['seat', 'stature', 'tilt']) {
-  $(`${k}In`).addEventListener('input', (e) => { state[k] = Number(e.target.value); render(); });
+for (const k of ['seat', 'stature']) {
+  $(`${k}In`).addEventListener('input', (e) => { state[k] = Number(e.target.value); state.sure = false; render(); });
   const input = $(`${k}In`), dial = input.parentElement;
   ticks(dial.firstElementChild, Number(input.min), Number(input.max), (v) => `${v * PX}px`);
   let x0 = null, v0;
@@ -371,9 +383,9 @@ $('measure').addEventListener('click', async () => {
   let last = null;
   const onTilt = (e) => { if (e.beta != null) last = { beta: e.beta, gamma: e.gamma }; };
   try {
-    if (typeof DeviceOrientationEvent === 'undefined') { say('이 기기에는 기울기 센서가 없습니다. ‘폰 없이 맞춰 보기’를 누르세요.'); return; }
+    if (typeof DeviceOrientationEvent === 'undefined') { say('이 기기에는 기울기 센서가 없습니다. ‘키로만 어림하기’를 누르세요.'); return; }
     if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') {
-      say('센서 사용이 거부됐습니다. 이 페이지를 닫았다가 다시 열고 허용을 누르세요. 안 되면 ‘폰 없이 맞춰 보기’를 누르세요.'); return;
+      say('센서 사용이 거부됐습니다. 이 페이지를 닫았다가 다시 열고 허용을 누르세요. 안 되면 ‘키로만 어림하기’를 누르세요.'); return;
     }
     addEventListener('deviceorientation', onTilt);
     for (const n of [3, 2, 1]) { say(`허벅지에 올리고 손을 떼세요. ${n}`); await wait(1000); }
@@ -384,17 +396,18 @@ $('measure').addEventListener('click', async () => {
     navigator.vibrate?.(200);
     if (r.error) {
       say({
-        few: '기울기 값이 오지 않았습니다. 폰에서 https 주소로 열었는지 보고, 안 되면 ‘폰 없이 맞춰 보기’를 누르세요.',
+        few: '기울기 값이 오지 않았습니다. 폰에서 https 주소로 열었는지 보고, 안 되면 ‘키로만 어림하기’를 누르세요.',
         shaky: '다리가 흔들렸습니다. 발바닥을 붙이고 다시 재세요.',
         pose: '폰이 옆으로 누웠거나 섰습니다. 화면을 위로, 폰 위쪽을 무릎으로 향하게 놓으세요.',
       }[r.error]);
       return;
     }
     state.tilt = r.tilt;
+    state.sure = false;
     say('다시 재려면 같은 자세로 앉아 누르세요.');
     if (step === 'ready') go('seat'); else render();
   } catch {
-    say('센서를 열지 못했습니다. ‘폰 없이 맞춰 보기’를 누르세요.');
+    say('센서를 열지 못했습니다. ‘키로만 어림하기’를 누르세요.');
   } finally {
     removeEventListener('deviceorientation', onTilt);
     $('measure').disabled = false;
