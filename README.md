@@ -44,6 +44,7 @@ npm test
 | `chairs.js` | 의자 8종의 좌판 높이와 출처 주소 |
 | `shapes.js` | 의자 옆모습 그림(제품을 그대로 옮긴 그림이 아님) |
 | `fit.test.mjs` | 계산과 판정 테스트 |
+| `fonts/` | 제목 글꼴 Black Han Sans에서 쓰는 글자만 담은 파일과 라이선스(OFL) |
 
 의자를 추가하려면 `chairs.js`에 한 줄을 넣고, `shape`에 `shapes.js`의 이름 하나를 적습니다.
 
