@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>발이 뜬다: 사려는 의자에 내 발이 닿을까</title>
 <meta name="description" content="허벅지에 폰을 올려 내게 맞는 좌판 높이를 재고, 사려는 의자에서 발이 바닥에 닿는지 결제 전에 봅니다.">
+<meta name="theme-color" content="#dfe6e1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f2c832' d='M0 0h32v32H0z'/%3E%3Cpath d='M9 5v13h13M15 18v9M8 27h14' fill='none' stroke='%2314241e' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
@@ -60,7 +62,7 @@ fieldset { border:0; margin:0 -20px; padding:0; min-width:0; }
 .tape i { position:absolute; bottom:0; width:2px; margin-left:-1px; height:9px; background:var(--ink); }
 .tape i.five { height:17px; }
 .tape b { position:absolute; top:1px; transform:translateX(-50%); font-size:14px; }
-.dial { height:78px; color:var(--ink); margin:8px -20px 0; cursor:grab; touch-action:pan-y; user-select:none; }
+.dial { height:78px; color:var(--ink); margin:8px -20px 0; cursor:grab; touch-action:pan-y; -webkit-user-select:none; user-select:none; }
 .dial:active { cursor:grabbing; }
 .dial div { position:absolute; inset:0 auto 0 50%; }
 .dial i { height:18px; }
@@ -303,7 +305,7 @@ function render() {
   $('verdict').className = `verdict ${isBad(r) ? 'bad' : ''}`;
   $('verdict').firstElementChild.innerHTML = head.map((w) => `<b>${w}</b>`).join(' ');
   $('verdict').lastElementChild.textContent = (state.measured ? '' : step === 'ready' ? '예시 체형: ' : '맞추는 중: ') + sub;
-  $('fitline').textContent = `초록 눈금이 ${state.measured ? '내' : '예시 체형의'} 높이 ${cm(fit)}입니다. 검은 띠가 눈금에 닿는 의자를 고르세요.`;
+  $('fitline').textContent = `초록 눈금이 ${state.measured || step !== 'ready' ? '내' : '예시 체형의'} 높이 ${cm(fit)}입니다. 검은 띠가 눈금에 닿는 의자를 고르세요.`;
 
   $('list').querySelectorAll('.row').forEach((row, i) => {
     const one = judge(fit, chairs[i]), [a, b] = [at(fit), at(one.seat)];
@@ -336,7 +338,8 @@ function go(to) {
   step = to;
   if (to === 'done') state.measured = true;
   render();
-  document.querySelector('.panel').scrollIntoView({ block: 'nearest' });
+  if (to === 'done') { scrollTo(0, 0); showTile(); }
+  else document.querySelector('.panel').scrollIntoView({ block: 'nearest' });
   document.querySelector(`[data-step="${to}"]`).querySelector('input, button').focus({ preventScroll: true });
 }
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
@@ -348,10 +351,13 @@ for (const k of ['seat', 'stature', 'tilt']) {
   const to = (v) => { input.value = v; input.dispatchEvent(new Event('input')); };
   dial.addEventListener('pointerdown', (e) => { x0 = e.clientX; v0 = state[k]; dial.setPointerCapture(e.pointerId); });
   dial.addEventListener('pointermove', (e) => { if (x0 !== null) to(v0 - (e.clientX - x0) / PX); });
-  for (const end of ['pointerup', 'pointercancel']) dial.addEventListener(end, () => { x0 = null; input.focus({ preventScroll: true }); });
+  dial.addEventListener('pointerup', () => { x0 = null; input.focus({ preventScroll: true }); });
+  // 위아래로 화면을 넘긴 것이면 그사이 바뀐 값을 되돌린다
+  dial.addEventListener('pointercancel', () => { if (x0 !== null) to(v0); x0 = null; });
 }
 const pick = (i) => { state.chair = i; render(); };
-$('list').addEventListener('change', (e) => pick(Number(e.target.value)));
+function showTile() { $('shelf').scrollLeft = $('shelf').children[state.chair].offsetLeft - $('shelf').offsetLeft - 20; }
+$('list').addEventListener('change', (e) => { pick(Number(e.target.value)); showTile(); });
 [...$('shelf').children].forEach((b, i) => b.addEventListener('click', () => pick(i)));
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -364,7 +370,7 @@ $('measure').addEventListener('click', async () => {
   try {
     if (typeof DeviceOrientationEvent === 'undefined') { say('이 기기에는 기울기 센서가 없습니다. ‘폰 없이 맞춰 보기’를 누르세요.'); return; }
     if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') {
-      say('센서 사용이 꺼져 있습니다. 브라우저 설정에서 동작 및 방향 접근을 켜고 다시 누르세요.'); return;
+      say('센서 사용이 거부됐습니다. 이 페이지를 닫았다가 다시 열고 허용을 누르세요. 안 되면 ‘폰 없이 맞춰 보기’를 누르세요.'); return;
     }
     addEventListener('deviceorientation', onTilt);
     for (const n of [3, 2, 1]) { say(`허벅지에 올리고 손을 떼세요. ${n}`); await wait(1000); }
@@ -411,11 +417,12 @@ icsLabel();
 $('ics').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([reminderIcs($('arrival').value, chairs[state.chair].name)], { type: 'text/calendar' }));
   Object.assign(document.createElement('a'), { href: url, download: 'chair.ics' }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  $('icsStatus').textContent = '달력 파일을 만들었습니다. 열어서 추가하세요.';
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $('icsStatus').textContent = '달력 파일을 만들었습니다. 열어서 추가하세요. 카카오톡 같은 앱 안에서 열었다면 Safari나 Chrome에서 다시 눌러 주세요.';
 });
 
 render();
+showTile();
 </script>
 </body>
 </html>
