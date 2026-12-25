@@ -139,9 +139,11 @@ footer { padding:26px 20px 44px; }
   <div class="panel">
     <div data-step="ready">
       <button id="lift" type="button">바닥에서 들어 올려 재기</button>
-      <p id="liftStatus" role="status">의자에 앉아 폰을 바닥에 놓고 누르세요. 신호가 나오면 좌판 높이까지 한 번에 들어 올립니다.</p>
-      <button class="text" type="button" data-go="ruler">자로 재서 넣기</button>
-      <button class="text" type="button" data-go="height">의자가 없나요? 키로만 어림하기</button>
+      <p id="liftStatus" style="margin-top:12px" role="status">의자에 앉아 폰을 바닥에 놓고 누르세요. 신호가 나오면 좌판 높이까지 한 번에 들어 올립니다.</p>
+      <div class="pair">
+        <button class="text" type="button" data-go="ruler">자로 재서 넣기</button>
+        <button class="text" type="button" data-go="height">키로만 어림하기</button>
+      </div>
     </div>
     <div data-step="seat" hidden>
       <div class="steps" role="img" aria-label="3단계 중 1단계"><i class="on"></i><i></i><i></i></div>
